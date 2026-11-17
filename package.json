@@ -18,7 +18,8 @@
     "sync:model-catalog": "node scripts/sync-models-dev.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:live-providers": "vitest run src/services/runtime/ai-sdk/__tests__/ai-sdk-e2e.test.ts"
+    "test:live-providers": "vitest run src/services/runtime/ai-sdk/__tests__/ai-sdk-e2e.test.ts",
+    "verify": "npm run validate:json && npm run check && npm run test"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.30",
