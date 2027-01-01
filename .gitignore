@@ -65,3 +65,7 @@ yuque-page.yml
 
 expo-env.d.ts
 # @end expo-clitalkio-config-*.json
+
+# Playwright
+test-results/
+playwright-report/
