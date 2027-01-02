@@ -72,6 +72,10 @@ const COMPRESS_USER_PROMPT = `Please compress the above conversation history int
 
 // ── Compression logic ──
 
+export interface ContextMemorySink {
+  ingest(input: { user_id: string; text: string }): Promise<unknown>;
+}
+
 export interface CompressOptions {
   /** Max tokens before compression triggers (default: 8000) */
   maxTokens?: number;
@@ -87,6 +91,23 @@ export interface CompressOptions {
   apiFormat?: ApiFormat;
   /** AbortSignal */
   signal?: AbortSignal;
+  /** Optional opt-in long-term memory sink for generated summaries. */
+  memory?: {
+    sink: ContextMemorySink;
+    userId: string;
+  };
+}
+
+async function storeSummaryInMemory(
+  summary: string,
+  memory: CompressOptions["memory"],
+): Promise<void> {
+  if (!memory) return;
+  try {
+    await memory.sink.ingest({ user_id: memory.userId, text: summary });
+  } catch (err) {
+    console.warn("[ContextCompression] Failed to store summary in memory:", err);
+  }
 }
 
 /** Split messages into system, old (to compress), and recent (to keep) */
@@ -184,6 +205,7 @@ export async function compressIfNeeded(
     console.log(
       `[ContextCompression] ${toCompress.length} messages: ${originalTokens} → ${compressedTokens} tokens (${Math.round((1 - compressedTokens / originalTokens) * 100)}% reduction)`,
     );
+    await storeSummaryInMemory(summary, options.memory);
     return {
       messages: [
         ...systemMsgs,
@@ -237,5 +259,6 @@ export async function manualCompress(
   );
   const originalTokens = estimateMessagesTokens(toCompress);
   const compressedTokens = estimateTokens(summary);
+  await storeSummaryInMemory(summary, options.memory);
   return { summary, originalTokens, compressedTokens };
 }
